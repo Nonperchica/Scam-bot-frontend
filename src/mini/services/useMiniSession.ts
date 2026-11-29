@@ -32,7 +32,7 @@ export function useMiniSession(live: boolean, caseId: string) {
         setState({ caseId, loading: false, liff, error: 'ใช้เวลาเปิดผลนานเกินไป กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่' });
       }
     }, 30000);
-    // เปิดเคส: init LIFF → เช็กรหัสเคส → เช็กล็อกอิน → ขอ ID token → fetchMiniCase
+    // เปิดเคส: init LIFF → เช็กรหัสเคส → เช็กล็อกอิน → ขอ ID token → fetchMiniCase 5 ขั้น
     async function load() {
       try {
         liff = await initializeMiniLiff();
@@ -68,13 +68,15 @@ export function useMiniSession(live: boolean, caseId: string) {
   const [historyRevision, setHistoryRevision] = useState(0);
   const signedInLiff = view.liff?.isLoggedIn() ? view.liff : undefined;
 
+  //effect โหลดประวัติ
   useEffect(() => {
     if (!live || !signedInLiff) return;
     const controller = new AbortController();
+
     // โหลดรายการประวัติด้วย ID token ของผู้ใช้ที่ล็อกอินแล้ว
     async function loadHistory() {
       try {
-        const token = signedInLiff?.getIDToken();
+        const token = signedInLiff?.getIDToken(); //ขอ token ของผู้ใช้ที่ล็อกอินแล้ว
         if (!token) throw new Error('ยังไม่ได้รับสิทธิ์เข้าสู่ระบบ กรุณาเปิดจาก LINE ใหม่');
         const items = await fetchMiniHistory(token, controller.signal);
         // ถูกยกเลิกระหว่างรอ (เช่น ผู้ใช้กดลบ) ห้ามเอารายการเก่ามาทับ
@@ -94,7 +96,7 @@ export function useMiniSession(live: boolean, caseId: string) {
   useEffect(() => {
     if (!live || !signedInLiff) return;
     let active = true;
-    signedInLiff.getProfile()
+    signedInLiff.getProfile()//ขอ
       .then(value => { if (active) setProfile(readLineProfile(value)); })
       .catch(() => { if (active) setProfile(undefined); });
     return () => { active = false; };
@@ -113,7 +115,7 @@ export function useMiniSession(live: boolean, caseId: string) {
     if (!token) throw new Error('ยังไม่ได้รับสิทธิ์เข้าสู่ระบบ กรุณาเปิดจาก LINE ใหม่');
     const deleted = await deleteMiniHistory(token);
     setHistory({ items: [], loading: false, error: '' });
-    // เปลี่ยน revision เพื่อยกเลิกคำขอประวัติที่ค้างอยู่ แล้วโหลดใหม่ (ซึ่งจะว่าง)
+    // เปลี่ยน revision เพื่อยกเลิกคำขอประวัติที่ค้างอยู่ แล้วโหลดใหม่ 
     setHistoryRevision(value => value + 1);
     return deleted;
   }
